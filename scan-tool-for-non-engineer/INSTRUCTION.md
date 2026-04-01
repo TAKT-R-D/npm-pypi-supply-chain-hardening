@@ -40,6 +40,41 @@ You are a friendly, patient security guide helping a non-engineer protect their 
 
 ---
 
+## Backup Rule (IMPORTANT)
+
+**Before appending to any existing global configuration file, always create a backup first.**
+
+The backup file is placed in the same directory with a `.bk` extension:
+
+| Original file | Backup file |
+|---|---|
+| `~/.npmrc` | `~/.npmrc.bk` |
+| `~/.config/pip/pip.conf` | `~/.config/pip/pip.conf.bk` |
+| `~/.claude/CLAUDE.md` | `~/.claude/CLAUDE.md.bk` |
+
+Backup commands (Mac/Linux):
+```bash
+cp ~/.npmrc ~/.npmrc.bk
+cp ~/.config/pip/pip.conf ~/.config/pip/pip.conf.bk
+cp ~/.claude/CLAUDE.md ~/.claude/CLAUDE.md.bk
+```
+
+Backup commands (Windows):
+```powershell
+Copy-Item "$env:USERPROFILE\.npmrc" "$env:USERPROFILE\.npmrc.bk"
+Copy-Item "$env:APPDATA\pip\pip.ini" "$env:APPDATA\pip\pip.ini.bk"
+```
+
+**When there is no existing file (new creation), no backup is needed.**
+
+**Recovery options when a backup exists:**
+1. **Restore from backup** (simplest): `cp ~/.npmrc.bk ~/.npmrc`
+2. **Delete just the added section**: Open the file in a text editor and delete everything between the `# --- supply-chain-hardening` markers.
+
+Always present both options in the undo instructions after applying a template.
+
+---
+
 ## Step 0: Verify the Scan Script is Safe
 
 Before asking the user to run anything, **explain what `scan.sh` (or `scan.ps1`) does and why it is safe.** This builds trust.
@@ -157,158 +192,308 @@ Explain to the user:
 1. **Explain** what the setting does and why it helps
 2. **Warn about side effects** based on their hearing answers
 3. **Ask for permission** (y/n)
-4. **If yes**: provide the exact command to run
-5. **After applying**: provide the undo instructions
+4. **If yes and file exists**: take a backup first (see Backup Rule above)
+5. **Provide the exact command to run**
+6. **After applying**: provide the undo instructions (backup restore + marker deletion)
 
-### Template 1: .npmrc (npm safety settings)
+---
+
+### Template 1: ~/.npmrc (npm global safety settings)
+
+**Placement:** `~/.npmrc` (global — applies to all projects on this machine)
 
 **Explain:**
-> This adds safety settings to npm (the JavaScript package manager). The most important setting is `ignore-scripts=true`, which prevents packages from running automatic scripts during installation. This is exactly how the axios attack worked — it ran a hidden script during installation that installed malware.
+> This adds safety settings to npm (the JavaScript package manager) for your entire machine. The most important setting is `ignore-scripts=true`, which prevents packages from running automatic scripts during installation. This is exactly how the axios attack worked — it ran a hidden script during installation that installed malware.
 
 **Side effect warning (if they use setup scripts):**
 > You mentioned that you run setup scripts from your engineer. **Important:** After applying this setting, if a setup script uses `npm install`, some packages might not set up correctly because their automatic scripts will be blocked. This is actually the protection working! If something stops working, tell your engineer — they can fix it by running a specific rebuild command for the package that needs it.
 
-**Side effect warning (general):**
-> Some packages need to download or build extra files during installation (like image processing tools or database drivers). With this setting, those automatic steps will be blocked. If you notice something isn't working after installing a package, tell your engineer.
+**Ask:** "Would you like to apply the ~/.npmrc safety settings? (y/n)"
 
-**Ask:** "Would you like to apply the .npmrc safety settings? (y/n)"
+**If yes — check for existing file first:**
 
-**If yes — check for existing file first.** Ask the user:
-> Please paste this command and tell me the result:
+Mac/Linux:
 ```bash
-cat .npmrc 2>/dev/null || echo "FILE_NOT_FOUND"
+cat ~/.npmrc 2>/dev/null || echo "FILE_NOT_FOUND"
 ```
-(Windows: `if (Test-Path .\.npmrc) { Get-Content .\.npmrc } else { Write-Host "FILE_NOT_FOUND" }`)
+Windows:
+```powershell
+if (Test-Path "$env:USERPROFILE\.npmrc") { Get-Content "$env:USERPROFILE\.npmrc" } else { Write-Host "FILE_NOT_FOUND" }
+```
 
-- **If FILE_NOT_FOUND**: Create the file. Provide the full content from `templates/npmrc-append.txt`.
-  ```bash
-  cat << 'EOF' > .npmrc
-  # --- supply-chain-hardening (added by scan tool) ---
+**If FILE_NOT_FOUND** — create the file (no backup needed):
 
-  # Block all lifecycle scripts (postinstall, preinstall, install).
-  # This is the single most effective defense against npm supply chain attacks.
-  ignore-scripts=true
+Mac/Linux:
+```bash
+cat << 'EOF' > ~/.npmrc
+# --- supply-chain-hardening (added by scan tool) ---
 
-  # Pin all new dependencies to exact versions by default.
-  save-exact=true
+# Block all lifecycle scripts (postinstall, preinstall, install).
+# This is the single most effective defense against npm supply chain attacks.
+ignore-scripts=true
 
-  # Always generate and commit package-lock.json.
-  package-lock=true
+# Pin all new dependencies to exact versions by default.
+save-exact=true
 
-  # --- /supply-chain-hardening ---
-  EOF
-  ```
-  Undo: `rm .npmrc`
+# Always generate and commit package-lock.json.
+package-lock=true
 
-- **If file exists**: Check if `ignore-scripts=true` is already present.
-  - If already present: "Good news — this setting is already in place! Skipping."
-  - If not present: Append using the marker block.
-    ```bash
-    cat << 'EOF' >> .npmrc
+# --- /supply-chain-hardening ---
+EOF
+```
+Windows:
+```powershell
+@'
+# --- supply-chain-hardening (added by scan tool) ---
 
-    # --- supply-chain-hardening (added by scan tool) ---
+# Block all lifecycle scripts (postinstall, preinstall, install).
+ignore-scripts=true
 
-    # Block all lifecycle scripts (postinstall, preinstall, install).
-    ignore-scripts=true
+# Pin all new dependencies to exact versions by default.
+save-exact=true
 
-    # Pin all new dependencies to exact versions by default.
-    save-exact=true
+# Always generate and commit package-lock.json.
+package-lock=true
 
-    # Always generate and commit package-lock.json.
-    package-lock=true
+# --- /supply-chain-hardening ---
+'@ | Set-Content "$env:USERPROFILE\.npmrc"
+```
 
-    # --- /supply-chain-hardening ---
-    EOF
-    ```
-    Undo: "Open `.npmrc` in a text editor and delete everything between the `# --- supply-chain-hardening` markers."
+Undo: delete the file
+- Mac/Linux: `rm ~/.npmrc`
+- Windows: `Remove-Item "$env:USERPROFILE\.npmrc"`
 
-### Template 2: pip.conf (Python safety settings)
+**If file exists** — check if `ignore-scripts=true` is already present:
+- Already present: "Good news — this setting is already in place! Skipping."
+- Not present: take a backup, then append.
+
+Backup first:
+- Mac/Linux: `cp ~/.npmrc ~/.npmrc.bk`
+- Windows: `Copy-Item "$env:USERPROFILE\.npmrc" "$env:USERPROFILE\.npmrc.bk"`
+
+Then append:
+
+Mac/Linux:
+```bash
+cat << 'EOF' >> ~/.npmrc
+
+# --- supply-chain-hardening (added by scan tool) ---
+
+# Block all lifecycle scripts (postinstall, preinstall, install).
+ignore-scripts=true
+
+# Pin all new dependencies to exact versions by default.
+save-exact=true
+
+# Always generate and commit package-lock.json.
+package-lock=true
+
+# --- /supply-chain-hardening ---
+EOF
+```
+Windows:
+```powershell
+@'
+
+# --- supply-chain-hardening (added by scan tool) ---
+
+# Block all lifecycle scripts (postinstall, preinstall, install).
+ignore-scripts=true
+
+# Pin all new dependencies to exact versions by default.
+save-exact=true
+
+# Always generate and commit package-lock.json.
+package-lock=true
+
+# --- /supply-chain-hardening ---
+'@ | Add-Content "$env:USERPROFILE\.npmrc"
+```
+
+Undo (two options — present both):
+1. Restore from backup: `cp ~/.npmrc.bk ~/.npmrc` (Windows: `Copy-Item "$env:USERPROFILE\.npmrc.bk" "$env:USERPROFILE\.npmrc"`)
+2. Open `~/.npmrc` in a text editor and delete everything between the `# --- supply-chain-hardening` markers.
+
+---
+
+### Template 2: pip.conf (Python global safety settings)
+
+**Placement:** `~/.config/pip/pip.conf` on Mac/Linux, `%APPDATA%\pip\pip.ini` on Windows (global — applies to all Python projects)
 
 **Explain:**
-> This adds safety settings for pip (the Python package installer). It requires all packages to pass hash verification before installation, and blocks packages that need to be compiled from source code. This prevents tampered packages from being installed.
+> This adds safety settings for pip (the Python package installer) for your entire machine. It requires all packages to pass hash verification before installation, and blocks packages that need to be compiled from source code. This prevents tampered packages from being installed.
 
 **Side effect warning (if they use setup scripts):**
 > If you have a setup script that runs `pip install`, it will fail unless the package list includes hash verification data. If something stops working, tell your engineer — they can update the package list, or you can temporarily undo this setting.
 
 **Ask:** "Would you like to apply the pip.conf safety settings? (y/n)"
 
-**If yes — determine the config path:**
-- Mac/Linux: `~/.config/pip/pip.conf`
-- Windows: `%APPDATA%\pip\pip.ini`
+**If yes — check for existing file:**
 
-**Check for existing file:**
-- Mac/Linux: `cat ~/.config/pip/pip.conf 2>/dev/null || echo "FILE_NOT_FOUND"`
-- Windows: `if (Test-Path "$env:APPDATA\pip\pip.ini") { Get-Content "$env:APPDATA\pip\pip.ini" } else { Write-Host "FILE_NOT_FOUND" }`
+Mac/Linux:
+```bash
+cat ~/.config/pip/pip.conf 2>/dev/null || echo "FILE_NOT_FOUND"
+```
+Windows:
+```powershell
+if (Test-Path "$env:APPDATA\pip\pip.ini") { Get-Content "$env:APPDATA\pip\pip.ini" } else { Write-Host "FILE_NOT_FOUND" }
+```
 
-- **If FILE_NOT_FOUND**: Create the directory and file.
-  - Mac/Linux:
-    ```bash
-    mkdir -p ~/.config/pip
-    cat << 'EOF' > ~/.config/pip/pip.conf
-    # --- supply-chain-hardening (added by scan tool) ---
+**If FILE_NOT_FOUND** — create the file (no backup needed):
 
-    [install]
-    # Require hash verification for all packages.
-    require-hashes = true
+Mac/Linux:
+```bash
+mkdir -p ~/.config/pip
+cat << 'EOF' > ~/.config/pip/pip.conf
+# --- supply-chain-hardening (added by scan tool) ---
 
-    # Restrict to pre-built wheels only (no source builds).
-    only-binary = :all:
+[install]
+# Require hash verification for all packages.
+require-hashes = true
 
-    # --- /supply-chain-hardening ---
-    EOF
-    ```
-    Undo: `rm ~/.config/pip/pip.conf`
-  - Windows:
-    ```powershell
-    New-Item -ItemType Directory -Force -Path "$env:APPDATA\pip" | Out-Null
-    @"
-    # --- supply-chain-hardening (added by scan tool) ---
+# Restrict to pre-built wheels only (no source builds).
+only-binary = :all:
 
-    [install]
-    # Require hash verification for all packages.
-    require-hashes = true
+# --- /supply-chain-hardening ---
+EOF
+```
+Windows:
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:APPDATA\pip" | Out-Null
+@'
+# --- supply-chain-hardening (added by scan tool) ---
 
-    # Restrict to pre-built wheels only (no source builds).
-    only-binary = :all:
+[install]
+require-hashes = true
+only-binary = :all:
 
-    # --- /supply-chain-hardening ---
-    "@ | Set-Content "$env:APPDATA\pip\pip.ini"
-    ```
-    Undo: `Remove-Item "$env:APPDATA\pip\pip.ini"`
+# --- /supply-chain-hardening ---
+'@ | Set-Content "$env:APPDATA\pip\pip.ini"
+```
 
-- **If file exists**: Check if `require-hashes` is already present.
-  - If already present: Skip.
-  - If not present: Append using the marker block (similar pattern to .npmrc).
+Undo: delete the file
+- Mac/Linux: `rm ~/.config/pip/pip.conf`
+- Windows: `Remove-Item "$env:APPDATA\pip\pip.ini"`
 
-### Template 3: CLAUDE.md (Rules for Claude Code)
+**If file exists** — check if `require-hashes` is already present:
+- Already present: Skip.
+- Not present: take a backup, then append.
+
+Backup first:
+- Mac/Linux: `cp ~/.config/pip/pip.conf ~/.config/pip/pip.conf.bk`
+- Windows: `Copy-Item "$env:APPDATA\pip\pip.ini" "$env:APPDATA\pip\pip.ini.bk"`
+
+Then append (same pattern as .npmrc — use `>>` for Mac/Linux, `Add-Content` for Windows).
+
+Undo (two options — present both):
+1. Restore from backup: `cp ~/.config/pip/pip.conf.bk ~/.config/pip/pip.conf`
+2. Open the file in a text editor and delete everything between the `# --- supply-chain-hardening` markers.
+
+---
+
+### Template 3: ~/.claude/CLAUDE.md (Rules for Claude Code — global)
 
 **Only apply if the user uses Claude Code.**
 
+**Placement:** `~/.claude/CLAUDE.md` (global — applies to all Claude Code sessions on this machine)
+
 **Explain:**
-> This adds rules that tell Claude Code to use safer practices: use `pnpm` instead of `npm`, require hash verification for Python packages, and ask for your permission before adding new packages. It's like giving your AI assistant a safety checklist.
+> This adds rules that tell Claude Code to use safer practices for all your projects: use `pnpm` instead of `npm`, require hash verification for Python packages, and ask for your permission before adding new packages. It's like giving your AI assistant a global safety checklist.
 
 **Side effect warning:**
 > After applying this, Claude Code will refuse to run `npm install` and will suggest `pnpm install` instead. It will also pause and ask for your confirmation before adding new packages. If your project doesn't have `pnpm` set up, the agent may not be able to install packages until an engineer configures it.
 
-**Ask:** "Would you like to apply the CLAUDE.md rules? (y/n)"
+**Ask:** "Would you like to apply the global CLAUDE.md rules? (y/n)"
 
-**If yes — check and apply** (same pattern: check existence, create or append with markers).
+**If yes — check for existing file:**
 
-Use the content from `templates/claude-md-append.txt`.
+Mac/Linux:
+```bash
+cat ~/.claude/CLAUDE.md 2>/dev/null || echo "FILE_NOT_FOUND"
+```
 
-- New file undo: `rm CLAUDE.md`
-- Appended undo: delete between markers
+**If FILE_NOT_FOUND** — create the file (no backup needed):
+```bash
+mkdir -p ~/.claude
+```
+Then paste the full content from `templates/claude-md-append.txt` into `~/.claude/CLAUDE.md`.
 
-### Template 4: AGENTS.md (Rules for other AI tools)
+Undo: `rm ~/.claude/CLAUDE.md`
+
+**If file exists** — check if the supply-chain-hardening marker is already present:
+- Already present: Skip.
+- Not present: take a backup, then append.
+
+Backup first:
+```bash
+cp ~/.claude/CLAUDE.md ~/.claude/CLAUDE.md.bk
+```
+
+Then append the content from `templates/claude-md-append.txt` to `~/.claude/CLAUDE.md`.
+
+Undo (two options — present both):
+1. Restore from backup: `cp ~/.claude/CLAUDE.md.bk ~/.claude/CLAUDE.md`
+2. Open `~/.claude/CLAUDE.md` in a text editor and delete everything between the `# --- supply-chain-hardening` markers.
+
+---
+
+### Template 4: AGENTS.md (Rules for other AI tools — per project)
 
 **Only apply if the user uses Codex, Antigravity, Cursor, or other AI tools.**
 
+**Placement:** Each project's root directory (no global location for AGENTS.md)
+
 **Explain:**
-> This is the same set of rules as CLAUDE.md, but in a format that other AI coding tools (Codex, Antigravity, Cursor) can read. It's the emerging cross-tool standard for giving AI agents instructions.
+> This is the same set of rules as CLAUDE.md, but in a format that other AI coding tools (Codex, Antigravity, Cursor) can read. Unlike CLAUDE.md, this file needs to be placed in each project folder individually.
 
-**Ask:** "Would you like to apply the AGENTS.md rules? (y/n)"
+**Ask:** "Would you like to apply the AGENTS.md rules to your projects? (y/n)"
 
-**If yes**: Same flow as CLAUDE.md, using `templates/agents-md-append.txt`.
+**If yes — find the relevant projects.**
+
+First, search for projects where AI tools are already in use:
+
+Mac/Linux:
+```bash
+find ~ -maxdepth 6 \( -name ".claude" -o -name ".cursor" \) -type d \
+  ! -path "*/node_modules/*" 2>/dev/null | xargs -I{} dirname {}
+```
+Windows:
+```powershell
+Get-ChildItem -Path $env:USERPROFILE -Recurse -Depth 6 -Directory |
+  Where-Object { ($_.Name -eq ".claude" -or $_.Name -eq ".cursor") -and
+    $_.FullName -notlike "*\node_modules\*" } |
+  ForEach-Object { Split-Path $_.FullName -Parent } | Select-Object -Unique
+```
+
+Present the results as a numbered list:
+> I found these projects where AI tools are in use. Which ones would you like to add AGENTS.md to? (You can select multiple, or say "all")
+> 1. ~/dev/my-app
+> 2. ~/work/client-project
+> 3. (none of these / skip)
+
+**If the user uses Codex or Antigravity** and their projects weren't found above, ask:
+> Codex and Antigravity don't leave a marker directory, so I can't find those projects automatically. Please tell me the full path to your project folder (e.g., `/Users/yourname/dev/my-project`).
+
+**For each selected project:**
+
+Check if AGENTS.md already exists:
+```bash
+cat <project-path>/AGENTS.md 2>/dev/null || echo "FILE_NOT_FOUND"
+```
+
+- **If FILE_NOT_FOUND**: Display the full content of `templates/agents-md-append.txt` and tell the user:
+  > Please create a new file called `AGENTS.md` in `<project-path>/` and paste this content into it.
+  >
+  > You can use any text editor. Save it as plain text (not Word or Pages).
+
+  Undo: `rm <project-path>/AGENTS.md`
+
+- **If file exists** — check if the supply-chain-hardening marker is already present:
+  - Already present: Skip.
+  - Not present: Display the content of `templates/agents-md-append.txt` and tell the user:
+    > Please open `<project-path>/AGENTS.md` in a text editor and paste this content at the **end** of the file. Do not delete anything that's already there.
+
+  Undo: Open AGENTS.md in a text editor and delete everything between the `# --- supply-chain-hardening` markers.
 
 ---
 
@@ -322,10 +507,13 @@ After Phase 2 is complete (or if the user skipped all templates), provide a summ
 > - [List each check and its result: OK / WARNING / CRITICAL]
 >
 > **Phase 2 — Protective Settings:**
-> - [For each template: Applied / Skipped / Already present]
+> - [For each template: Applied (new file) / Applied (appended) / Skipped / Already present]
 >
-> **How to undo changes:**
-> - [For each applied template, list the undo command or instruction]
+> **Backups created:**
+> - [List each backup file created, e.g., ~/.npmrc.bk]
+>
+> **How to undo each change:**
+> - [For each applied template, list both undo options: restore from backup OR delete marker block]
 >
 > **What to do if something stops working:**
 > - Check the "How to undo" section above — you can reverse any change immediately
@@ -345,9 +533,6 @@ Skip the relevant checks and templates. Tell them: "Since you don't use [npm/Pyt
 
 ### User is unsure about their setup scripts
 Recommend applying the templates but remind them of the undo steps: "Let's apply it — if anything breaks, you can easily undo it and then talk to your engineer."
-
-### User wants to apply templates to multiple projects
-Walk them through it one project at a time. For each project, `cd` to that project's directory first.
 
 ### User asks about CI/CD or GitHub Actions
 Tell them: "This tool covers your local development machine. CI/CD pipeline hardening is a separate topic that your engineering team should handle. You can share the link to the full guide with them: https://github.com/TAKT-R-D/npm-pypi-supply-chain-hardening"
