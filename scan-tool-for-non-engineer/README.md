@@ -11,9 +11,40 @@ This tool does two things:
 1. **Checks if your machine is already affected** (takes about 1 minute)
 2. **Applies protective settings** to prevent future problems (optional, with your confirmation)
 
-## How to run it
+## Recommended: Use with Claude.ai (guided, interactive)
 
-Open your terminal and run:
+The easiest way to use this tool is to let Claude guide you through the entire process interactively.
+
+### Step 1: Set up a Claude.ai Project
+
+1. Go to [claude.ai](https://claude.ai) and create a new **Project**
+2. Open the Project's **Knowledge** settings
+3. Add the following files from this repository as Knowledge:
+   - `INSTRUCTION.md` — the guide that tells Claude how to help you
+   - `scan.sh` (Mac/Linux) or `scan.ps1` (Windows) — the scan script
+   - `README.md` — this file
+
+### Step 2: Start a conversation
+
+Open a new chat in the Project and say something like:
+
+> I'd like to run the supply chain security scan on my machine.
+
+Claude will:
+- Explain what the scan script does and verify it is safe to run
+- Ask a few questions about your setup
+- Walk you through Phase 1 (scan) one step at a time
+- Guide you through Phase 2 (applying protective settings) with your permission at each step
+- Run the scan again at the end to confirm everything is in place
+- Provide a full summary with undo instructions
+
+**No technical knowledge required.** Claude will explain every step in plain language.
+
+---
+
+## Alternative: Run the script manually
+
+If you prefer to run the scan script directly without the Claude.ai guided flow:
 
 ```bash
 # Mac / Linux
@@ -33,6 +64,8 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\scan.ps1"
 ```
 
 </details>
+
+The script runs Phase 1 (scan) automatically and prints a color-coded result. Phase 2 (applying protective settings) is not included in the script — use the Claude.ai guided flow above for that.
 
 ## What happens when you run it
 
