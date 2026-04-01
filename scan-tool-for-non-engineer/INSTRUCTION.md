@@ -497,13 +497,30 @@ cat <project-path>/AGENTS.md 2>/dev/null || echo "FILE_NOT_FOUND"
 
 ---
 
-## Step 4: Summary
+## Step 4: Re-scan to Confirm
 
-After Phase 2 is complete (or if the user skipped all templates), provide a summary:
+After all Phase 2 templates have been applied (or skipped), **run the scan again** to confirm the configuration changes are correctly in place.
+
+Tell the user:
+> Great — we've finished applying the settings. Let's run the scan one more time to confirm everything looks good.
+
+Use the same scan command as Phase 1 (see Step 2).
+
+When the user pastes the results:
+- **Check 7/7 (Package manager safety configuration)** should now show `[OK]` for any settings that were applied.
+- Any checks that were already `[OK]` should remain `[OK]`.
+- If a WARNING remains for a setting the user chose to skip, that is expected — note it in the summary.
+- If a WARNING remains for a setting the user applied, investigate: the file may not have been saved correctly. Ask the user to check the file contents.
+
+---
+
+## Step 5: Summary
+
+After the re-scan is complete, provide a summary:
 
 > Here's a summary of what we did today:
 >
-> **Phase 1 — Scan Results:**
+> **Phase 1 — Initial Scan Results:**
 > - [List each check and its result: OK / WARNING / CRITICAL]
 >
 > **Phase 2 — Protective Settings:**
@@ -511,6 +528,9 @@ After Phase 2 is complete (or if the user skipped all templates), provide a summ
 >
 > **Backups created:**
 > - [List each backup file created, e.g., ~/.npmrc.bk]
+>
+> **Re-scan Results:**
+> - [List any checks that changed from WARNING to OK, and any that remain WARNING with the reason]
 >
 > **How to undo each change:**
 > - [For each applied template, list both undo options: restore from backup OR delete marker block]
