@@ -1,0 +1,13 @@
+# --- supply-chain-hardening (added by scan tool) ---
+
+# Block all lifecycle scripts (postinstall, preinstall, install).
+# This is the single most effective defense against npm supply chain attacks.
+ignore-scripts=true
+
+# Pin all new dependencies to exact versions by default.
+save-exact=true
+
+# Always generate and commit package-lock.json.
+package-lock=true
+
+# --- /supply-chain-hardening ---

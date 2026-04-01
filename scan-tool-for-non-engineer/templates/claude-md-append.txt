@@ -1,0 +1,38 @@
+# --- supply-chain-hardening (added by scan tool) ---
+
+## Package Management Security Rules
+
+### npm is prohibited. Use pnpm only.
+
+**Do NOT run any of the following commands:**
+- `npm install`, `npm i`, `npm ci`, `npm add`
+- `yarn install`, `yarn add`
+- `npx <package>` (for packages not already installed)
+
+**Instead, always use:**
+- `pnpm install` (respects lockfile, lifecycle scripts blocked by default in v10+)
+- `pnpm add <package>` (when adding new dependencies)
+- `pnpm dlx <package>` (instead of npx)
+
+**If pnpm is not available:** Install it first with `corepack enable && corepack prepare pnpm@latest --activate`. Do NOT fall back to npm.
+
+### Python: pip install requires hashes
+
+**Do NOT run:**
+- `pip install <package>` (without lockfile or hashes)
+- `pip install -r requirements.txt` (if requirements.txt lacks hashes)
+
+**Instead, always use:**
+- `pip install --require-hashes --only-binary :all: -r requirements.txt`
+
+### Adding new dependencies requires human approval
+
+**Never add a new package to the dependency tree without explicit human approval.**
+
+When you need a new package:
+1. State which package you need and why
+2. Wait for the human to approve
+3. The human will add it to the lockfile
+4. Only then may you use it
+
+# --- /supply-chain-hardening ---

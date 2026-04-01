@@ -32,6 +32,14 @@ cp npm-pypi-supply-chain-hardening/templates/pip.conf ~/.config/pip/pip.conf
 | [`templates/.npmrc`](templates/.npmrc)       | npm hardening (`ignore-scripts=true`, `save-exact=true`)              | Project root or `~/.npmrc` |
 | [`templates/pip.conf`](templates/pip.conf)   | pip hardening (`require-hashes=true`, `only-binary=:all:`)            | `~/.config/pip/pip.conf`   |
 
+### Not an engineer? Use the guided scan tool
+
+If you or your team members use AI coding tools (Claude Code, Codex, Antigravity, Cursor) but are not familiar with the command line, use the **scan tool for non-engineers** instead:
+
+👉 **[scan-tool-for-non-engineer/](scan-tool-for-non-engineer/README.md)**
+
+It walks you through everything interactively via Claude.ai — no technical knowledge required.
+
 ---
 
 ## Executive Summary

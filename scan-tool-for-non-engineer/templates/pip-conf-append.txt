@@ -1,0 +1,10 @@
+# --- supply-chain-hardening (added by scan tool) ---
+
+[install]
+# Require hash verification for all packages.
+require-hashes = true
+
+# Restrict to pre-built wheels only (no source builds).
+only-binary = :all:
+
+# --- /supply-chain-hardening ---
