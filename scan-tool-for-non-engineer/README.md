@@ -188,6 +188,21 @@ A: The Phase 1 scan is a one-time check for the March 2026 incidents. The Phase 
 **Q: I ran the scan and everything was green. Am I safe?**
 A: Your machine is not affected by the known March 2026 attacks, and the templates will help protect against similar future attacks. No tool can guarantee 100% safety, but these measures significantly reduce your risk.
 
+## Disclaimer
+
+This tool is provided **as-is, with no warranties of any kind**.
+
+- We do not guarantee that this tool will detect all threats or protect against all attacks.
+- We are not responsible for any damage, data loss, or disruption caused by using this tool or following its instructions.
+- The configuration changes applied in Phase 2 may cause some software to stop working. Always follow the undo instructions if something breaks.
+- If your machine is already compromised, this tool cannot fix it. Professional incident response is required.
+
+By using this tool, you accept that you do so at your own risk.
+
+This software is released under the [MIT License](../LICENSE). In plain terms: you are free to use, copy, and share it, but the authors are not liable for anything that goes wrong.
+
+---
+
 ## Related resources
 
 - [Full guide (for engineers)](../README.md)
